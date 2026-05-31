@@ -1,0 +1,6 @@
+# build output (release zips are attached to GitHub Releases, not committed)
+dist/
+
+# DCS shader backups, if anyone runs the installer from the repo folder
+*.platcamnvg.bak
+*.bak
