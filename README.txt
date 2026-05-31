@@ -37,8 +37,14 @@ Too dim or too bright? Re-run the installer, move the slider, Install again.
   UNINSTALL
 ---------------------------------------------------------------------------
 
-Run the installer, tick your DCS install, click "Uninstall". It restores the
-original shader. (Next DCS launch is slow once more while the cache rebuilds.)
+Easiest: double-click  "Uninstall PlatCam NVG.bat", confirm. It removes the
+patch and restores the original shader.
+
+(Or open the installer and click the "Uninstall" button - same thing.)
+
+The uninstall is surgical: it removes only our shader branch, so it works even
+if files moved and it won't undo a DCS update. Next DCS launch is slow once
+more while the cache rebuilds.
 
 
 ---------------------------------------------------------------------------

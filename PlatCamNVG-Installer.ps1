@@ -18,12 +18,15 @@
     modifies a core shader, so it will not pass multiplayer integrity check.
 ============================================================================ #>
 
+param([switch]$Uninstall)   # -Uninstall = headless removal (used by the Uninstall .bat)
+
 # ---- self-elevate ----------------------------------------------------------
 $principal = New-Object Security.Principal.WindowsPrincipal(
     [Security.Principal.WindowsIdentity]::GetCurrent())
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltinRole]::Administrator)) {
-    Start-Process powershell.exe -Verb RunAs -ArgumentList @(
-        '-NoProfile','-ExecutionPolicy','Bypass','-File',('"{0}"' -f $PSCommandPath))
+    $fwd = @('-NoProfile','-ExecutionPolicy','Bypass','-File',('"{0}"' -f $PSCommandPath))
+    if ($Uninstall) { $fwd += '-Uninstall' }
+    Start-Process powershell.exe -Verb RunAs -ArgumentList $fwd
     exit
 }
 
@@ -96,13 +99,39 @@ function Install-One([string]$Root, [double]$Gain, [double]$Lift, [double]$Brigh
 function Uninstall-One([string]$Root, [System.Action[string]]$Log) {
     $gui = Join-Path $Root 'Bazar\shaders\MissionEditor\gui.fx'
     $bak = "$gui.platcamnvg.bak"
-    if (Test-Path $bak) {
-        Copy-Item $bak $gui -Force
-        Remove-Item $bak -Force
-        $Log.Invoke("  restored original gui.fx")
+    $cur = [IO.File]::ReadAllText($gui)
+    if ($cur.Contains($MARKER)) {
+        # Surgically remove just our injected branch. Works even with no backup,
+        # and preserves any DCS updates made to the rest of the shader.
+        $pat = '\{ float3 _amp = diffuse\.rgb \* IN\.Color\.rgb;.*?return correctGammaAndBrightness\(float4\(_amp, diffuse\.a \* IN\.Color\.a\)\); \}'
+        $new = [regex]::Replace($cur, $pat, 'return correctGammaAndBrightness(diffuse * IN.Color);', [Text.RegularExpressions.RegexOptions]::Singleline)
+        [IO.File]::WriteAllText($gui, $new)
+        if (Test-Path $bak) { Remove-Item $bak -Force }
+        $Log.Invoke("  removed NVG patch (shader restored)")
+    } elseif (Test-Path $bak) {
+        Copy-Item $bak $gui -Force; Remove-Item $bak -Force
+        $Log.Invoke("  restored original gui.fx from backup")
     } else {
-        $Log.Invoke("  no backup found (already clean?)")
+        $Log.Invoke("  not installed (nothing to remove)")
     }
+}
+
+# ---- headless uninstall (invoked by "Uninstall PlatCam NVG.bat") -----------
+if ($Uninstall) {
+    $consoleLog = [System.Action[string]]{ param($m) Write-Host $m }
+    $rts = Find-DcsRoots
+    if ($rts.Count -eq 0) {
+        [System.Windows.Forms.MessageBox]::Show("No DCS install found.","PlatCam NVG",'OK','Information') | Out-Null
+        exit
+    }
+    $ans = [System.Windows.Forms.MessageBox]::Show(
+        "Remove PlatCam NVG from $($rts.Count) DCS install(s)?","PlatCam NVG - Uninstall",'YesNo','Question')
+    if ($ans -ne 'Yes') { exit }
+    foreach ($r in $rts) { $consoleLog.Invoke("Uninstalling -> $r"); Uninstall-One $r $consoleLog }
+    Clear-ShaderCaches $consoleLog
+    [System.Windows.Forms.MessageBox]::Show(
+        "PlatCam NVG removed. The next DCS launch rebuilds shaders (slow once).","PlatCam NVG",'OK','Information') | Out-Null
+    exit
 }
 
 # ---- GUI -------------------------------------------------------------------

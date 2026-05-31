@@ -31,7 +31,11 @@ game UI are untouched.
    comes up as amplified night vision.
 
 Too dim or too bright? Re-run the installer, move the slider, Install again.
-**Uninstall** from the same window restores the original shader.
+
+**To uninstall:** double-click **`Uninstall PlatCam NVG.bat`** (or click the
+Uninstall button in the installer window). It surgically removes just the patch
+and restores the original shader — works even without the backup and won't undo
+a DCS update.
 
 No dependencies — pure PowerShell + WinForms, nothing to pre-install.
 

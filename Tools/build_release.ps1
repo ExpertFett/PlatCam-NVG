@@ -5,7 +5,7 @@
 param([Parameter(Mandatory=$true)][string]$Version)
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Definition)
-$Include = @('PlatCamNVG-Installer.ps1','Install PlatCam NVG.bat','README.txt')
+$Include = @('PlatCamNVG-Installer.ps1','Install PlatCam NVG.bat','Uninstall PlatCam NVG.bat','README.txt')
 
 $name  = "PlatCamNVG-v$Version"
 $stage = Join-Path $Root "dist\$name"
